@@ -93,7 +93,9 @@ nav img {
     color: white;
     font-weight: 400;
 }
-
+button{
+    cursor: pointer;
+}
 .btn-red-sm {
     background-color: red;
     color: white;
