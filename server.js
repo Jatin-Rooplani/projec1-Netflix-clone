@@ -10,9 +10,26 @@ const MongoStore = require("connect-mongo").default;
 dotenv.config();
 
 const app = express();
+const isProduction = process.env.NODE_ENV === "production";
+
+if (isProduction) {
+    app.set("trust proxy", 1);
+}
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, "../public")));
+app.use(express.static(path.join(__dirname, "public")));
+app.use("/api", async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        console.error(error.message);
+
+        res.status(500).json({
+            message: "Database connection failed"
+        });
+    }
+});
 app.use(session({
     name: "clone.sid",
     secret: process.env.SESSION_SECRET,
@@ -26,7 +43,7 @@ app.use(session({
 
     cookie: {
         httpOnly: true,
-        secure: false,
+        secure:isProduction,
         sameSite: "lax",
         maxAge: 24 * 60 * 60 * 1000
     }
@@ -182,7 +199,7 @@ app.post("/api/logout", (req, res) => {
         res.clearCookie("clone.sid", {
             path: "/",
             httpOnly: true,
-            secure: false,
+            secure: isProduction,
             sameSite: "lax"
         });
 
@@ -192,8 +209,19 @@ app.post("/api/logout", (req, res) => {
     });
 });
 // Start Server
-connectDB().then(() => {
-    app.listen(process.env.PORT, () => {
-        console.log("Server running on port 5000");
-    });
-});
+if (require.main === module) {
+    connectDB()
+        .then(() => {
+            const PORT = process.env.PORT || 5000;
+
+            app.listen(PORT, () => {
+                console.log(`Server running on port ${PORT}`);
+            });
+        })
+        .catch((error) => {
+            console.error(error.message);
+            process.exit(1);
+        });
+}
+
+module.exports = app;
