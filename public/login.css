@@ -112,7 +112,8 @@ h1 {
     padding-right: 65px;
 }
 
-#togglePassword {
+#togglePassword,
+#toggleConfirmPassword  {
     position: absolute;
     right: 15px;
     top: 50%;
